@@ -53,8 +53,9 @@ Write-Host "  Setup complete!" -ForegroundColor Green
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Next steps:" -ForegroundColor White
-Write-Host "  1. Edit .env with your GEMINI_API_KEY, ADO_ORG_URL, ADO_PROJECT," -ForegroundColor White
-Write-Host "     ADO_REPO_NAME, ADO_PR_ID, and SYSTEM_ACCESSTOKEN" -ForegroundColor White
+Write-Host "  1. Edit .env with your AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT," -ForegroundColor White
+Write-Host "     AZURE_OPENAI_DEPLOYMENT, ADO_ORG_URL, ADO_PROJECT, ADO_REPO_NAME," -ForegroundColor White
+Write-Host "     ADO_PR_ID, and SYSTEM_ACCESSTOKEN" -ForegroundColor White
 Write-Host "  2. Run the agent locally:" -ForegroundColor White
 Write-Host "       .\.venv\Scripts\python.exe scripts\pr_review_agent.py" -ForegroundColor Cyan
 Write-Host "  3. Copy files to your Azure DevOps repo and create the pipeline." -ForegroundColor White

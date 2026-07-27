@@ -93,7 +93,7 @@ pr-review-agent/
     ├── webhook_server.py           ← FastAPI webhook receiver (Option 2)
     ├── config.py                   ← Environment loading + Config dataclass
     ├── ado_client.py               ← Azure DevOps REST API client
-    ├── gemini_client.py            ← Google Gemini AI client
+    ├── azure_openai_client.py     ← Azure OpenAI / GPT reviewer client
     ├── review_prompt.py            ← .NET review prompt (edit to customise)
     ├── comment_builder.py          ← Markdown comment formatter
     └── requirements.txt            ← Python dependencies
@@ -113,7 +113,7 @@ pr-review-agent/
 | `review_prompt.py` | The .NET standards review prompt text | Changing what standards are reviewed |
 | `comment_builder.py` | Formats the final Markdown PR comment | Changing the look of review comments |
 
-> **Key design principle:** Each file does exactly one thing. Changing the AI model only touches `gemini_client.py`. Changing comment style only touches `comment_builder.py`.
+> **Key design principle:** Each file does exactly one thing. Changing the AI model or deployment only touches `azure_openai_client.py`. Changing comment style only touches `comment_builder.py`.
 
 ---
 
@@ -150,7 +150,10 @@ running: webhook_server.py
 ```bash
 docker build -t pr-review-agent .
 docker run -d -p 8000:8000 \
-  -e GEMINI_API_KEY="your_key" \
+  -e AZURE_OPENAI_API_KEY="your_key" \
+  -e AZURE_OPENAI_ENDPOINT="https://your-resource.openai.azure.com" \
+  -e AZURE_OPENAI_DEPLOYMENT="your-deployment" \
+  -e AZURE_OPENAI_API_VERSION="2024-02-01" \
   -e SYSTEM_ACCESSTOKEN="your_ado_pat" \
   -e WEBHOOK_SECRET="optional_secret" \
   pr-review-agent
@@ -200,7 +203,7 @@ Repeat for event `"Pull request updated"` to re-review on new commits.
 
 | # | Prerequisite | How to get it | Who does it |
 |---|---|---|---|
-| 1 | **Google Gemini API Key** (free) | [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) → Create API Key | You |
+| 1 | **Azure OpenAI API access** | Create an Azure OpenAI resource and deploy a GPT model | You |
 | 2 | **Azure DevOps PAT** with correct scopes | ADO → User Settings → Personal Access Tokens → New Token | You |
 | 3 | **Public HTTPS URL** for the webhook server | Azure App Service / any host | DevOps / Infra |
 | 4 | **ADO Org-Level Service Hook** configured | Organization Settings → Service Hooks | ADO Admin |
@@ -232,7 +235,7 @@ When creating the Azure DevOps PAT (`SYSTEM_ACCESSTOKEN`):
 
 | Variable | Required | Where it comes from | Description |
 |---|---|---|---|
-| `GEMINI_API_KEY` | ✅ Yes | You create + set | Google Gemini API key |
+| `AZURE_OPENAI_API_KEY` | ✅ Yes | You create + set | Azure OpenAI API key |
 | `SYSTEM_ACCESSTOKEN` | ✅ Yes | Org-level ADO PAT | Auth for Azure DevOps API calls |
 | `ADO_ORG_URL` | Pipeline only | Auto (Azure Pipelines) | e.g. `https://dev.azure.com/myorg` |
 | `ADO_PROJECT` | Pipeline only | Auto (Azure Pipelines) | Project name |
@@ -240,7 +243,7 @@ When creating the Azure DevOps PAT (`SYSTEM_ACCESSTOKEN`):
 | `ADO_PR_ID` | Pipeline only | Auto (Azure Pipelines) | Pull request number |
 | `WEBHOOK_SECRET` | ❌ Optional | You create + set | Shared secret for HMAC signature validation |
 
-> In **Option 2** (service hook), the org URL/project/repo/PR ID come from the service hook payload — the webhook server extracts them automatically. You only need `GEMINI_API_KEY`, `SYSTEM_ACCESSTOKEN`, and optionally `WEBHOOK_SECRET`.
+> In **Option 2** (service hook), the org URL/project/repo/PR ID come from the service hook payload — the webhook server extracts them automatically. You only need `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_VERSION`, `SYSTEM_ACCESSTOKEN`, and optionally `WEBHOOK_SECRET`.
 
 ---
 
@@ -271,7 +274,7 @@ Every PR gets a single comment with this structure:
 | Author   | Jane Doe |
 | Branch   | feature/auth → main |
 | Files    | 3 reviewed |
-| Reviewer | Gemini 1.5 Flash (AI) |
+| Reviewer | Azure OpenAI GPT (AI) |
 
 ---
 
@@ -334,7 +337,7 @@ notepad .env
 | Problem | Likely Cause | Fix |
 |---|---|---|
 | `403 Forbidden` when posting comment | Build Service lacks permission | Project Settings → Repos → Security → "Contribute to pull requests" = Allow |
-| `GEMINI_API_KEY is not set` | Missing env var | Add to `.env` (local) or App Service settings (server) |
+| `AZURE_OPENAI_API_KEY is not set` | Missing env var | Add to `.env` (local) or App Service settings (server) |
 | Webhook not receiving events | Service hook URL wrong or HTTPS missing | Verify URL, ensure HTTPS, check ADO service hook logs |
 | Review comment is empty | All files were in the skip list | Change `skip_extensions` in `config.py` |
 | `401 Unauthorized` on ADO API | PAT expired or wrong scopes | Regenerate PAT with Code (Read) + PR Threads (Read & Write) |

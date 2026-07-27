@@ -1,5 +1,5 @@
 """
-review_prompt.py — The .NET code review prompt sent to Gemini.
+review_prompt.py — The .NET code review prompt sent to Azure OpenAI.
 Keeping the prompt in its own file makes it easy to edit without
 touching any Python logic.
 """
