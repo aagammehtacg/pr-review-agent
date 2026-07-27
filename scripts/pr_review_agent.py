@@ -5,9 +5,9 @@ This file only coordinates the other modules — no API calls, no AI, no formatt
 
 import sys
 
-from config          import load_config
-from ado_client      import AdoClient
-from gemini_client   import GeminiReviewer
+from config import load_config
+from ado_client import AdoClient
+from azure_openai_client import AzureOpenAIReviewer
 from comment_builder import build_pr_comment
 
 
@@ -36,8 +36,14 @@ def run() -> None:
         ado.post_review_thread("## 🤖 AI PR Review\nNo reviewable code files found. Skipping.")
         return
 
-    # ── 4. Review each file with Gemini ──────────────────────────────────────
-    reviewer  = GeminiReviewer(cfg.gemini_api_key, cfg.max_file_chars)
+    # ── 4. Review each file with Azure OpenAI ───────────────────────────────
+    reviewer = AzureOpenAIReviewer(
+        api_key=cfg.azure_openai_api_key,
+        endpoint=cfg.azure_openai_endpoint,
+        deployment=cfg.azure_openai_deployment,
+        api_version=cfg.azure_openai_api_version,
+        max_file_chars=cfg.max_file_chars,
+    )
     commit_id = pr_details["lastMergeSourceCommit"]["commitId"]
     file_reviews: list[tuple[str, str]] = []
 

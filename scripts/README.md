@@ -1,6 +1,6 @@
 # AI PR Review Agent — Azure DevOps Setup Guide
 
-Automatically reviews every PR targeting `main` using **Google Gemini 1.5 Flash** (free tier) and posts a structured code-review comment focused on **.NET / C# coding standards**, complete with **fix suggestions** for each issue found.
+Automatically reviews every PR targeting `main` using **Azure OpenAI with a GPT deployment** and posts a structured code-review comment focused on **.NET / C# coding standards**, **OOP/SOLID principles**, and maintainability.
 
 ---
 
@@ -19,11 +19,11 @@ your-repo/
 
 ---
 
-## 🔑 Step 1 — Get a Gemini API Key (Free)
+## 🔑 Step 1 — Configure Azure OpenAI
 
-1. Go to [https://aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
-2. Click **"Create API Key"** — it's free, no credit card needed
-3. Copy the key
+1. Create or use an Azure OpenAI resource in Azure.
+2. Deploy a GPT chat model in that resource.
+3. Copy the API key, endpoint, deployment name, and API version.
 
 ---
 
@@ -34,16 +34,22 @@ your-repo/
 1. Go to your Azure DevOps project → **Pipelines → Library**
 2. Click **"+ Variable group"**
 3. Name it exactly: `pr-review-secrets`
-4. Add a variable:
-   - **Name**: `GEMINI_API_KEY`
-   - **Value**: *paste your Gemini API key*
+4. Add variables:
+   - **Name**: `AZURE_OPENAI_API_KEY`
+   - **Value**: *paste your Azure OpenAI API key*
+   - **Name**: `AZURE_OPENAI_ENDPOINT`
+   - **Value**: *paste your Azure OpenAI endpoint*
+   - **Name**: `AZURE_OPENAI_DEPLOYMENT`
+   - **Value**: *paste your Azure OpenAI deployment name*
+   - **Name**: `AZURE_OPENAI_API_VERSION`
+   - **Value**: `2024-02-01`
    - **Lock icon**: ✅ click it (marks it as secret)
 5. Click **Save**
 
 ### Option B: Pipeline Variable (Quick)
 
 1. Open the pipeline → **Edit → Variables**
-2. Add `GEMINI_API_KEY` as a secret variable
+2. Add the Azure OpenAI variables as secret variables
 
 ---
 
@@ -130,13 +136,9 @@ skip_extensions = {".json", ".xml", ".csproj", ...}  # add/remove extensions her
 
 Edit `scripts/pr_review_agent.py` → `DOTNET_REVIEW_PROMPT` to add/remove standards.
 
-### Switch to a different free Gemini model
+### Switch to a different GPT deployment
 
-Edit `pr_review_agent.py` → `init_gemini()`:
-
-```python
-return genai.GenerativeModel("gemini-2.0-flash")   # or "gemini-1.5-flash"
-```
+Update the deployment name in your environment variables or pipeline variables.
 
 ---
 
@@ -146,5 +148,5 @@ return genai.GenerativeModel("gemini-2.0-flash")   # or "gemini-1.5-flash"
 |---|---|
 | Pipeline doesn't trigger on PR | Ensure the YAML file is on `main` (not just your feature branch) and the pipeline is saved |
 | `403 Forbidden` when posting comment | Grant **"Contribute to pull requests"** to the Build Service in repo security settings |
-| `GEMINI_API_KEY not set` error | Check the variable group name matches `pr-review-secrets` exactly |
+| `AZURE_OPENAI_API_KEY not set` error | Check the variable group name matches `pr-review-secrets` exactly |
 | Review is empty / truncated | File may exceed 28,000 chars — large files are partially reviewed. Increase `MAX_DIFF_CHARS` in the script |

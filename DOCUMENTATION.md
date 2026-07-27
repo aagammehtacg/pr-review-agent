@@ -22,7 +22,7 @@ The **AI PR Review Agent** is an automated code reviewer that:
 
 - **Triggers automatically** when a Pull Request is raised or updated
 - **Reads every changed `.cs` file** in the PR
-- **Sends the code to Google Gemini AI** (free tier — no cost)
+- **Sends the code to Azure OpenAI using a GPT deployment**
 - **Reviews against .NET / C# coding standards** (naming, async/await, SOLID, EF Core, null safety, etc.)
 - **Posts a structured review comment** on the PR with found issues and a corrected code fix for each one
 - **Gives a final verdict**: ✅ Approve / 🟠 Request Changes / 🔴 Critical Issues
@@ -58,8 +58,8 @@ AdoClient (ado_client.py)
     → Downloads full content of each .cs file
          │
          ▼
-GeminiReviewer (gemini_client.py)
-    → Sends each file + .NET standards prompt to Gemini 1.5 Flash (free)
+AzureOpenAIReviewer (azure_openai_client.py)
+    → Sends each file + .NET standards prompt to Azure OpenAI using the configured GPT deployment
     → Receives structured review with issues + fix suggestions
          │
          ▼
@@ -109,7 +109,7 @@ pr-review-agent/
 | `webhook_server.py` | Receives ADO service hook HTTP payloads | Changing trigger mechanism or adding auth |
 | `config.py` | Loads env vars, exposes typed `Config` object | Adding new configuration options |
 | `ado_client.py` | All HTTP calls to Azure DevOps REST API | Fixing API issues or switching platforms |
-| `gemini_client.py` | Sends code to Gemini, returns review text | Switching to a different AI model |
+| `azure_openai_client.py` | Sends code to Azure OpenAI, returns review text | Switching to a different GPT deployment |
 | `review_prompt.py` | The .NET standards review prompt text | Changing what standards are reviewed |
 | `comment_builder.py` | Formats the final Markdown PR comment | Changing the look of review comments |
 

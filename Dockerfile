@@ -14,7 +14,9 @@ COPY scripts/ .
 EXPOSE 8000
 
 # Environment variables (set these in Azure App Service / Container App settings)
-# GEMINI_API_KEY      — your Gemini API key
+# AZURE_OPENAI_API_KEY — Azure OpenAI API key
+# AZURE_OPENAI_ENDPOINT — Azure OpenAI endpoint, e.g. https://resource.openai.azure.com
+# AZURE_OPENAI_DEPLOYMENT — Azure OpenAI deployment name
 # SYSTEM_ACCESSTOKEN  — Azure DevOps PAT with Code (Read) + PR Threads (Write)
 # WEBHOOK_SECRET      — optional shared secret from service hook config
 
