@@ -31,7 +31,7 @@ def _build_header(pr_details: dict, files_reviewed: int) -> str:
         | **Author** | {author} |
         | **Branch** | `{source}` → `{target}` |
         | **Files Reviewed** | {files_reviewed} |
-        | **Reviewer** | Gemini 1.5 Flash (AI) |
+        | **Reviewer** | Azure OpenAI (AI) |
 
         ---""")
 

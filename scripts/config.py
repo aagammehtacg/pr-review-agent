@@ -41,7 +41,10 @@ class Config:
     ado_repo:       str
     pr_id:          str
     access_token:   str
-    gemini_api_key: str
+    azure_openai_api_key: str
+    azure_openai_endpoint: str
+    azure_openai_deployment: str
+    azure_openai_api_version: str
     max_file_chars: int = field(default=28_000)
 
     # File extensions the agent will skip (config / assets / docs)
@@ -73,5 +76,8 @@ def load_config() -> Config:
         ado_repo=os.environ["ADO_REPO_NAME"],
         pr_id=os.environ["ADO_PR_ID"],
         access_token=os.environ["SYSTEM_ACCESSTOKEN"],
-        gemini_api_key=os.environ.get("GEMINI_API_KEY", ""),
+        azure_openai_api_key=os.environ.get("AZURE_OPENAI_API_KEY", ""),
+        azure_openai_endpoint=os.environ.get("AZURE_OPENAI_ENDPOINT", ""),
+        azure_openai_deployment=os.environ.get("AZURE_OPENAI_DEPLOYMENT", ""),
+        azure_openai_api_version=os.environ.get("AZURE_OPENAI_API_VERSION", "2024-02-01"),
     )

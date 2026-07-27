@@ -24,7 +24,7 @@ parameters:
     default: ""
 
 variables:
-  - group: pr-review-secrets   # Contains GEMINI_API_KEY
+  - group: pr-review-secrets   # Contains Azure OpenAI secrets
 
 steps:
   - task: UsePythonVersion@0
@@ -43,4 +43,7 @@ steps:
       ADO_PROJECT:        ${{ parameters.ado_project }}
       ADO_REPO_NAME:      ${{ parameters.ado_repo_name }}
       ADO_PR_ID:          ${{ parameters.pr_id }}
-      GEMINI_API_KEY:     $(GEMINI_API_KEY)
+      AZURE_OPENAI_API_KEY: $(AZURE_OPENAI_API_KEY)
+      AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
+      AZURE_OPENAI_DEPLOYMENT: $(AZURE_OPENAI_DEPLOYMENT)
+      AZURE_OPENAI_API_VERSION: $(AZURE_OPENAI_API_VERSION)

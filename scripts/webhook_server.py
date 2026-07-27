@@ -18,9 +18,9 @@ import os
 from fastapi import FastAPI, Request, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
 
-from config          import load_config
-from ado_client      import AdoClient
-from gemini_client   import GeminiReviewer
+from config import load_config
+from ado_client import AdoClient
+from azure_openai_client import AzureOpenAIReviewer
 from comment_builder import build_pr_comment
 
 
@@ -111,7 +111,13 @@ def run_review(pr_context: dict) -> None:
             )
             return
 
-        reviewer  = GeminiReviewer(cfg.gemini_api_key, cfg.max_file_chars)
+        reviewer = AzureOpenAIReviewer(
+            api_key=cfg.azure_openai_api_key,
+            endpoint=cfg.azure_openai_endpoint,
+            deployment=cfg.azure_openai_deployment,
+            api_version=cfg.azure_openai_api_version,
+            max_file_chars=cfg.max_file_chars,
+        )
         commit_id = pr_details["lastMergeSourceCommit"]["commitId"]
 
         file_reviews: list[tuple[str, str]] = []
