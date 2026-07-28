@@ -24,7 +24,13 @@ parameters:
     default: ""
 
 variables:
-  - group: pr-review-secrets   # Contains GEMINI_API_KEY
+  # pr-review-secrets must contain:
+  #   ADO_PAT       — Personal Access Token with scopes: Code (Read) + PR Threads (Read & Write)
+  #                   Generate at: https://dev.azure.com/{org}/_usersSettings/tokens
+  #                     System.AccessToken is project-scoped and CANNOT access repos
+  #                       in other projects. A PAT works org-wide.
+  #   GEMINI_API_KEY — Gemini API key from https://aistudio.google.com/app/apikey
+  - group: pr-review-secrets
 
 steps:
   - task: UsePythonVersion@0
@@ -35,22 +41,38 @@ steps:
   - script: pip install -r scripts/requirements.txt
     displayName: "Install Dependencies"
 
+  # ── Diagnostic: list repos to verify token + exact repo names ───────────────
+  - script: |
+      python - <<'EOF'
+      import base64, os, requests
+      token = os.environ.get("SYSTEM_ACCESSTOKEN", "")
+      org   = os.environ.get("ADO_ORG_URL", "").rstrip("/")
+      proj  = os.environ.get("ADO_PROJECT", "")
+      if not token:
+          print("WARNING: SYSTEM_ACCESSTOKEN is empty!")
+      else:
+          auth = "Basic " + base64.b64encode(f":{token}".encode()).decode()
+          url  = f"{org}/{proj}/_apis/git/repositories?api-version=7.1"
+          r    = requests.get(url, headers={"Authorization": auth}, timeout=15)
+          print(f"Status: {r.status_code}")
+          if r.ok:
+              repos = [x["name"] for x in r.json().get("value", [])]
+              print(f"Repos in project '{proj}': {repos}")
+          else:
+              print(f"Error body: {r.text[:400]}")
+      EOF
+    displayName: "[Diagnostic] List Repos & Verify Token"
+    env:
+      SYSTEM_ACCESSTOKEN: $(ADO_PAT)
+      ADO_ORG_URL:        ${{ parameters.ado_org_url }}
+      ADO_PROJECT:        ${{ parameters.ado_project }}
+
   - script: python scripts/pr_review_agent.py
     displayName: "Run AI PR Review Agent"
-    # ── IMPORTANT: allowScripts must be true so System.AccessToken is populated ──
     env:
-      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      SYSTEM_ACCESSTOKEN: $(ADO_PAT)       # PAT from pr-review-secrets — works cross-project
       ADO_ORG_URL:        ${{ parameters.ado_org_url }}
       ADO_PROJECT:        ${{ parameters.ado_project }}
       ADO_REPO_NAME:      ${{ parameters.ado_repo_name }}
       ADO_PR_ID:          ${{ parameters.pr_id }}
       GEMINI_API_KEY:     $(GEMINI_API_KEY)
-
-# ── Pipeline-level token permission ──────────────────────────────────────────
-# System.AccessToken is a built-in secret. To allow scripts to use it you MUST
-# enable "Allow scripts to access the OAuth token" in the pipeline settings UI:
-#   Pipeline → Edit → ... → Triggers → YAML → (uncheck "Allow scripts to access
-#   the OAuth token") OR go to:
-#   Pipeline → Edit → More actions (⋮) → Pipeline settings →
-#   "Allow scripts to access the OAuth token"  ← toggle ON
-# Without this, $(System.AccessToken) will always be empty at runtime.
