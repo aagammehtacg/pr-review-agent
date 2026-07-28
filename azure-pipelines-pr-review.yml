@@ -37,6 +37,7 @@ steps:
 
   - script: python scripts/pr_review_agent.py
     displayName: "Run AI PR Review Agent"
+    # ── IMPORTANT: allowScripts must be true so System.AccessToken is populated ──
     env:
       SYSTEM_ACCESSTOKEN: $(System.AccessToken)
       ADO_ORG_URL:        ${{ parameters.ado_org_url }}
@@ -44,3 +45,12 @@ steps:
       ADO_REPO_NAME:      ${{ parameters.ado_repo_name }}
       ADO_PR_ID:          ${{ parameters.pr_id }}
       GEMINI_API_KEY:     $(GEMINI_API_KEY)
+
+# ── Pipeline-level token permission ──────────────────────────────────────────
+# System.AccessToken is a built-in secret. To allow scripts to use it you MUST
+# enable "Allow scripts to access the OAuth token" in the pipeline settings UI:
+#   Pipeline → Edit → ... → Triggers → YAML → (uncheck "Allow scripts to access
+#   the OAuth token") OR go to:
+#   Pipeline → Edit → More actions (⋮) → Pipeline settings →
+#   "Allow scripts to access the OAuth token"  ← toggle ON
+# Without this, $(System.AccessToken) will always be empty at runtime.
