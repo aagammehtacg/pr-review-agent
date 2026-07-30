@@ -1,0 +1,74 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# AI PR Review Agent — Manual Pipeline
+# Run this manually from Azure DevOps UI: Pipelines → Run pipeline
+# Fill in the PR details in the form that appears before running.
+# ─────────────────────────────────────────────────────────────────────────────
+
+trigger: none   # manual runs only
+pr:     none
+
+# ── Fill these in when you click "Run pipeline" in the ADO UI ─────────────────
+parameters:
+  - name:         ado_org_url
+    displayName:  "ADO Org URL  (e.g. https://dev.azure.com/aagammehta)"
+    type:         string
+    default:      "https://dev.azure.com/aagammehta"
+
+  - name:         ado_project
+    displayName:  "Project Name  (e.g. TeamRadiants)"
+    type:         string
+    default:      "TeamRadiants"
+
+  - name:         ado_repo_name
+    displayName:  "Repository Name  (e.g. BasicWebApi)"
+    type:         string
+    default:      "BasicWebApi"
+
+  - name:         pr_id
+    displayName:  "Pull Request ID  (e.g. 1)"
+    type:         string
+    default:      ""
+
+# ── Secrets — add these once to Library → Variable Groups → pr-review-secrets ─
+# ADO_PAT                   PAT with Code(Read) + PR Threads(Read & Write)
+# AZURE_OPENAI_API_KEY
+# AZURE_OPENAI_ENDPOINT
+# AZURE_OPENAI_DEPLOYMENT
+# AZURE_OPENAI_API_VERSION
+variables:
+  - group: pr-review-secrets
+
+jobs:
+  - job: PRReview
+    displayName: "AI PR Review"
+    pool:
+      vmImage: ubuntu-latest
+    workspace:
+      clean: all
+
+    steps:
+
+      - checkout: self
+
+      - task: UsePythonVersion@0
+        displayName: "Use Python 3.11"
+        inputs:
+          versionSpec: "3.11"
+
+      - script: pip install -r scripts/requirements.txt
+        displayName: "Install Dependencies"
+
+      - script: python scripts/pr_review_agent.py
+        displayName: "Run AI PR Review"
+        env:
+          # ── PR details — filled in by the user at run time ──
+          ADO_ORG_URL:              ${{ parameters.ado_org_url }}
+          ADO_PROJECT:              ${{ parameters.ado_project }}
+          ADO_REPO_NAME:            ${{ parameters.ado_repo_name }}
+          ADO_PR_ID:                ${{ parameters.pr_id }}
+          # ── Auth & AI — pulled from pr-review-secrets variable group ──
+          SYSTEM_ACCESSTOKEN:       $(ADO_PAT)
+          AZURE_OPENAI_API_KEY:     $(AZURE_OPENAI_API_KEY)
+          AZURE_OPENAI_ENDPOINT:    $(AZURE_OPENAI_ENDPOINT)
+          AZURE_OPENAI_DEPLOYMENT:  $(AZURE_OPENAI_DEPLOYMENT)
+          AZURE_OPENAI_API_VERSION: $(AZURE_OPENAI_API_VERSION)

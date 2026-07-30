@@ -1,0 +1,53 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Deploy Azure Function — PR Review Agent
+# Deploys azure-function/ to Azure whenever changes are pushed to main.
+# ─────────────────────────────────────────────────────────────────────────────
+
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - azure-function/**   # only run when function code changes
+
+pr: none
+
+# ── Variables ────────────────────────────────────────────────────────────────
+variables:
+  FUNCTION_APP_NAME:  pr-review-agent-fn      # your Function App name in Azure
+  PYTHON_VERSION:     "3.11"
+  WORKING_DIR:        azure-function          # folder containing function_app.py
+
+jobs:
+  - job: DeployFunction
+    displayName: "Deploy Azure Function"
+    pool:
+      vmImage: ubuntu-latest
+
+    steps:
+
+      # 1. Checkout code
+      - checkout: self
+
+      # 2. Set Python version
+      - task: UsePythonVersion@0
+        displayName: "Use Python $(PYTHON_VERSION)"
+        inputs:
+          versionSpec: $(PYTHON_VERSION)
+
+      # 3. Install dependencies into the function folder
+      - script: |
+          pip install --target=".python_packages/lib/site-packages" -r requirements.txt
+        displayName: "Install Function Dependencies"
+        workingDirectory: $(WORKING_DIR)
+
+      # 4. Deploy to Azure Function App
+      - task: AzureFunctionApp@2
+        displayName: "Deploy to Azure Function App"
+        inputs:
+          connectedServiceNameARM: $(AZURE_SERVICE_CONNECTION)  # set in variable group
+          appType:                 functionAppLinux
+          appName:                 $(FUNCTION_APP_NAME)
+          package:                 $(WORKING_DIR)
+          runtimeStack:            PYTHON|3.11
